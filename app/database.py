@@ -38,5 +38,11 @@ def create_tables() -> None:
     connection.close()
 
 
+def connect() -> sqlite3.Connection:
+    connection = sqlite3.connect(DATABASE_PATH)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
 if __name__ == "__main__":
     create_tables()
