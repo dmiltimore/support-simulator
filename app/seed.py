@@ -1,3 +1,4 @@
+import random
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -10,6 +11,8 @@ MERCHANTS = [
     ("mer_2", "Harbor Coffee"),
     ("mer_3", "Barn Owl Vintage"),
 ]
+CURRENCIES = ["USD", "CAD", "EUR"]
+PAYMENT_COUNT = 500_000
 
 
 def clear_tables(connection: sqlite3.Connection) -> None:
@@ -40,6 +43,31 @@ def add_key(connection: sqlite3.Connection, merchant_id: str, scope: str) -> Non
     print(merchant_id, scope, key)
 
 
+def add_payments(connection: sqlite3.Connection) -> None:
+    now = datetime.now(timezone.utc)
+    rows = []
+    for number in range(PAYMENT_COUNT):
+        merchant_id, name = random.choice(MERCHANTS)
+        created_at = now - timedelta(seconds=random.randint(0, 31_536_000))
+        rows.append(
+            (
+                f"pay_{secrets.token_hex(8)}",
+                merchant_id,
+                random.randint(100, 50_000),
+                random.choice(CURRENCIES),
+                "succeeded",
+                f"order-{number}",
+                created_at.isoformat(),
+            )
+        )
+    connection.executemany(
+        "INSERT INTO payments "
+        "(id, merchant_id, amount, currency, status, reference, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        rows,
+    )
+
+
 def seed() -> None:
     create_tables()
     connection = sqlite3.connect(DATABASE_PATH)
@@ -48,6 +76,7 @@ def seed() -> None:
     for merchant_id, name in MERCHANTS:
         add_key(connection, merchant_id, "full")
         add_key(connection, merchant_id, "read_only")
+    add_payments(connection)
     connection.commit()
     connection.close()
 
