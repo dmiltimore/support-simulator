@@ -92,3 +92,15 @@ def test_missing_amount_returns_422() -> None:
     response = client.post("/v1/payments", json=body, headers=auth("full_key"))
 
     assert response.status_code == 422
+
+
+def test_payment_is_saved() -> None:
+    body = client.post("/v1/payments", json=PAYMENT, headers=auth("full_key")).json()
+
+    connection = database.connect()
+    row = connection.execute("SELECT * FROM payments WHERE id = ?", (body["id"],)).fetchone()
+    connection.close()
+
+    assert row["merchant_id"] == "mer_1"
+    assert row["amount"] == 2500
+    assert row["created_at"] == body["created_at"]

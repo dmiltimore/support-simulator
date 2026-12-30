@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
+from app.database import connect
 from app.keys import find_key
 
 app = FastAPI()
@@ -44,11 +45,33 @@ def create_payment(
     key_row = check_key(authorization)
     if key_row["scope"] != "full":
         raise HTTPException(status_code=403, detail="insufficient_scope")
+
+    payment_id = f"pay_{secrets.token_hex(8)}"
+    created_at = datetime.now(timezone.utc).isoformat()
+
+    connection = connect()
+    connection.execute(
+        "INSERT INTO payments "
+        "(id, merchant_id, amount, currency, status, reference, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (
+            payment_id,
+            key_row["merchant_id"],
+            payment.amount,
+            payment.currency,
+            "succeeded",
+            payment.reference,
+            created_at,
+        ),
+    )
+    connection.commit()
+    connection.close()
     
     return {
-        "id": f"pay_{secrets.token_hex(8)}",
+        "id": payment_id,
         "amount": payment.amount,
         "currency": payment.currency,
         "reference": payment.reference,
         "status": "succeeded",
+        "created_at": created_at,
     }
