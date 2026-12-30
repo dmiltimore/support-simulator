@@ -2,7 +2,7 @@ import secrets
 import sqlite3
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel
 
 from app.database import connect
@@ -75,3 +75,41 @@ def create_payment(
         "status": "succeeded",
         "created_at": created_at,
     }
+
+@app.get("/v1/payments/{payment_id}")
+def get_payment(
+    payment_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict[str, str | int]:
+    key_row = check_key(authorization)
+
+    connection = connect()
+    row = connection.execute(
+        "SELECT id, amount, currency, reference, status, created_at "
+        "FROM payments WHERE id = ? AND merchant_id = ?",
+        (payment_id, key_row["merchant_id"]),
+    ).fetchone()
+    connection.close()
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="payment_not_found")
+    return dict(row)
+
+
+@app.get("/v1/payments")
+def list_payments(
+    limit: int = Query(default=20, ge=1, le=100),
+    authorization: str | None = Header(default=None),
+) -> list[dict[str, str | int]]:
+    key_row = check_key(authorization)
+
+    connection = connect()
+    rows = connection.execute(
+        "SELECT id, amount, currency, reference, status, created_at "
+        "FROM payments WHERE merchant_id = ? "
+        "ORDER BY created_at DESC LIMIT ?",
+        (key_row["merchant_id"], limit),
+    ).fetchall()
+    connection.close()
+
+    return [dict(row) for row in rows]

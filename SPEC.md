@@ -225,7 +225,7 @@ Workaround given to customer:
 Each step ends with something that runs.
 
 - [x] **1. First endpoint:** `GET /health` and `POST /v1/payments` with one hardcoded test key. A good key returns 201 and a bad key returns 401.
-- [ ] **2. Real data:** SQLite tables, seed script, hashed keys with scope and expiry, and the get and list endpoints.
+- [x] **2. Real data:** SQLite tables, seed script, hashed keys with scope and expiry, and the get and list endpoints.
 - [ ] **3. Errors and logs:** the shared error shape, request IDs and the JSON log.
 - [ ] **4. First fault:** `start`, `check` and `reset` working for `expired_key`, with a scripted ticket and no language model.
 - [ ] **5. Customer agent:** the model writes the ticket and answers in `chat`.
